@@ -11,6 +11,14 @@
 .openai.com
 .chatgpt.com
 
+# --- Grundbestand: OpenCode (TUI). Nicht entfernen. ---
+# Deckt den Login gegen die OpenCode-Konsole (OpenCode Zen, OpenCode Go)
+# und den Modellkatalog models.opencode.ai ab. Die Inferenz der
+# freigegebenen OpenCode-Provider läuft ebenfalls auf opencode.ai
+# (https://opencode.ai/inference/...). Anthropic und OpenAI sind oben
+# bereits freigegeben.
+.opencode.ai
+
 # --- Grundbestand: Codeverwaltung. Nicht entfernen. ---
 .github.com
 .githubusercontent.com
@@ -28,3 +36,11 @@ vscode.blob.core.windows.net
 # ist ein eigener Weg für Prompt Injection und für Datenabfluss und gehoert
 # deshalb ins Review. Beispiel:
 # www.bs.ch
+
+# --- Künftiger kantonal betriebener Modellendpunkt (noch nicht in Betrieb) ---
+# Sobald die Modelle der kantonalen KI-Plattform (KDKP) agentische Nutzung
+# erlauben, wird der OpenCode-Provider "kdkp" auf
+# https://kdkp.intranet.bs.ch gelegt und die folgende Zeile aktiviert.
+# Bis dahin bleibt der Ausgang geschlossen; siehe .devcontainer/README.md,
+# Abschnitt "Künftige Anbindung kantonal betriebener Modelle (KDKP)".
+# kdkp.intranet.bs.ch

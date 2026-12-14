@@ -1,6 +1,6 @@
 # AI Coding Agent Config (DCC Basel-Stadt)
 
-Referenzkonfiguration des Data Competence Center (DCC) am Statistischen Amt Basel-Stadt für den sicheren Betrieb von KI-Coding-Agents (Claude Code, OpenAI Codex). Sie gehört zum [Leitfaden «KI-Coding-Agents in der Softwareentwicklung sicher einsetzen»](Leitfaden.md) (Architektur 3, Anhang D).
+Referenzkonfiguration des Data Competence Center (DCC) am Statistischen Amt Basel-Stadt für den sicheren Betrieb von KI-Coding-Agents (Claude Code, OpenAI Codex, OpenCode). Sie gehört zum [Leitfaden «KI-Coding-Agents in der Softwareentwicklung sicher einsetzen»](Leitfaden.md) (Architektur 3, Anhang D).
 
 ## Was dieses Repository ist
 
@@ -18,6 +18,7 @@ Diese Eigenschaften müssen in jeder abgeleiteten Variante erhalten bleiben:
 4. **Verwaltete Agentenkonfiguration im Image**, root-eigen und nur lesbar:
    - Claude Code: `/etc/claude-code/managed-settings.json`
    - OpenAI Codex: `/etc/codex/requirements.toml`
+   - OpenCode: `/etc/opencode/opencode.jsonc` (Provider-Allowlist und harte Verbote als Policies; Nutzer- und Projektkonfiguration können sie nicht aufheben)
 5. **Basis-Image über Digest referenziert**, damit der Aufbau reproduzierbar bleibt.
 
 Punkt 3 setzt **rootful Docker** voraus (Docker Desktop oder Docker Engine im Normalmodus). Unter rootless Docker ist der gebundene Workspace für `vscode` nicht beschreibbar; die Gründe und die Behelfe stehen in [`.devcontainer/README.md`](.devcontainer/README.md#rootless-docker).
@@ -36,6 +37,7 @@ Wer eines dieser Merkmale abschwächt, betreibt ein eigenes Einsatzprofil und br
 | `.devcontainer/allowlist.txt` | Freigegebene Ziele, nach Namen |
 | `.devcontainer/managed-settings.json` | Claude Code Referenzkonfiguration |
 | `.devcontainer/requirements.toml` | Codex: Definition der kantonalen Profile und Einschränkung der wählbaren Optionen |
+| `.devcontainer/opencode.jsonc` | OpenCode: Provider-Allowlist, gesperrte Werkzeuge und Nachfrage-Praxis als verwaltete Vorgaben |
 | `config/claude-code-settings-erweitert.example.json` | Erweitertes Beispiel mit Sandbox- und Organisationsvorgaben (Architektur 1 und 2, ohne Container) |
 
 ## Verwendung
