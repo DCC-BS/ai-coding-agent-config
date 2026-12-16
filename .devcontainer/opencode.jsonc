@@ -11,8 +11,7 @@
   // Konfigurationsdateien: Nutzer- (~/.config/opencode) und Projekt-
   // Konfigurationen (opencode.json im Projekt) können die hier gesetzten
   // Werte und Richtlinien nicht aufheben. Getestet mit opencode 2.5.1
-  // (Paket @opencode/cli). Die policy-Anweisungen experimental.* brauchen
-  // mindestens 2.4.4.
+  // (Paket @opencode/cli).
   //
   // Zwei Ebenen mit unterschiedlicher Verbindlichkeit:
   // - "policies" sind harte Verbote. Sie gelten nach allen anderen Regeln
