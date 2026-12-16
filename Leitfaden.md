@@ -332,7 +332,7 @@ Die Referenzkonfigurationen basieren auf Empfehlungen des Herstellers [11, 12] u
 
 **<https://github.com/DCC-BS/ai-coding-agent-config>**
 
-Das Repository enthält `.devcontainer`-Konfigurationen, Dockerfiles, Egress-Startskripte, Proxy-Allowlists und verwaltete Konfigurationen für Claude Code und OpenAI Codex. Massgeblich ist der Stand im Repository, da sich Konfigurationsschemata rasch ändern.
+Das Repository enthält `.devcontainer`-Konfigurationen, Dockerfiles, Egress-Startskripte, Proxy-Allowlists und verwaltete Konfigurationen für Claude Code, OpenAI Codex und OpenCode. Massgeblich ist der Stand im Repository, da sich Konfigurationsschemata rasch ändern.
 
 ### D.1 DevContainer-Template (Architektur 3)
 Das Basis-Image wird über seinen Digest fixiert. In den Container wird ausschliesslich `/workspace` eingebunden; der Docker-Socket bleibt aussen vor.
@@ -358,11 +358,13 @@ Vor Arbeitsbeginn verifiziert ein Startskript die Schutzwirkung über fünf auto
 5. Direkte Namensauflösung durch den Agenten ist blockiert.
 
 ### D.3 Verwaltete Konfiguration der Werkzeuge
-Die Konfigurationsdateien liegen unter `/etc/claude-code/managed-settings.json` [10] bzw. `/etc/codex/requirements.toml` (`%ProgramData%\OpenAI\Codex\requirements.toml` unter Windows) [14].
+Die Konfigurationsdateien liegen unter `/etc/claude-code/managed-settings.json` [10], `/etc/codex/requirements.toml` (`%ProgramData%\OpenAI\Codex\requirements.toml` unter Windows) [14] bzw. `/etc/opencode/opencode.jsonc` (`%ProgramData%\opencode\opencode.jsonc` unter Windows).
 
 Als Freigabemodus ist der strikte oder der abgestufte Modus zulässig; unüberwachte Modi sind deaktiviert.
 
 Bei OpenAI Codex ist zu beachten, dass unbekannte Konfigurationsschlüssel stillschweigend ignoriert werden. Die Wirksamkeit der Einstellungen ist daher nach Änderungen an einer laufenden Instanz (z. B. via `codex mcp list` und Startmeldungen) zu überprüfen. Zudem müssen einfache TOML-Schlüssel vor der ersten Tabellenüberschrift stehen.
+
+OpenCode kennt einen Systemkonfigurations-Ordner (`/etc/opencode`) mit der höchsten Stufe unter den Konfigurationsdateien: Nutzer- und Projektkonfiguration können die dort gesetzten Werte nicht aufheben. Harte Verbote sind dort als `policies` (Provider-Allowlist, Web-Werkzeuge, `sudo`, MCP-Server, Plugins, Vollautomatik) ausdrücklich auszuführen; die Wirksamkeit ist mit `opencode models` und `opencode auth login` gegen ein gesperrtes Ziel zu überprüfen.
 
 ---
 

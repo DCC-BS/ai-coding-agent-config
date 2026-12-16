@@ -1,0 +1,148 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Verwaltete OpenCode-Vorgaben (Kanton Basel-Stadt)
+  //
+  // Ablage: /etc/opencode/opencode.jsonc   (Linux)
+  //         /Library/Application Support/opencode/opencode.jsonc   (macOS)
+  //         %ProgramData%\opencode\opencode.jsonc   (Windows)
+  //
+  // Der Systemkonfigurations-Ordner hat die höchste Stufe unter den
+  // Konfigurationsdateien: Nutzer- (~/.config/opencode) und Projekt-
+  // Konfigurationen (opencode.json im Projekt) können die hier gesetzten
+  // Werte und Richtlinien nicht aufheben. Getestet mit opencode 2.5.1
+  // (Paket @opencode/cli).
+  //
+  // Zwei Ebenen mit unterschiedlicher Verbindlichkeit:
+  // - "policies" sind harte Verbote. Sie gelten nach allen anderen Regeln
+  //   und nach gespeicherten Freigaben; nichts hebt sie auf. Alles, was
+  //   sicherheitsrelevant ist, steht deshalb hier.
+  // - "permissions" steuern nur die Nachfrage-Praxis (ask/allow). Regeln
+  //   werden in der Reihenfolge ausgewertet, die letzte passende gewinnt;
+  //   projektspezifische Agenten dürfen eigene Regeln anfügen und können
+  //   Ask-Vorgaben damit überstimmen. Verbindlich sind hier nur die
+  //   harten Verbote aus "policies".
+
+  // Sessions erzeugen sonst öffentliche Links auf opencode.ai. Kein
+  // Freigabekanal für Code ausserhalb des Modellverkehrs.
+  "share": "disabled",
+
+  // Keine Selbstaktualisierung: Die Version gehört ins Image und damit ins
+  // Review, wie bei Claude Code (DISABLE_AUTOUPDATER=1).
+  "update": "disable",
+
+  // Harte Verbote und die Provider-Allowlist.
+  "policies": [
+
+    // --- Zulässige Provider. Alles andere ist entfernt, auch mit ---
+    // --- gültigen Zugangsdaten. -----------------------------------
+    // Provider-IDs aus dem Modellkatalog: "anthropic", "openai",
+    // "opencode" (OpenCode-Konsole; die Modelle des früheren Zen) und
+    // "opencode-go" (OpenCode Go). Nutzer- und Projektkonfiguration
+    // können die Deny-Regel nicht wieder freigeben. Künftige
+    // kantonal betriebene Modelle (KDKP) kommen über einen eigenen
+    // Provider-Eintrag mit baseURL https://kdkp.intranet.bs.ch hinzu
+    // und werden hier mit einer Allow-Regel freigegeben.
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "anthropic", "effect": "allow" },
+    { "action": "provider.use", "resource": "openai", "effect": "allow" },
+    { "action": "provider.use", "resource": "opencode", "effect": "allow" },
+    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
+
+    // --- Anbindung: Nur die drei Integrations bleiben sichtbar. ---
+    // "opencode" ist der Login gegen die OpenCode-Konsole (Zugang zu
+    // Zen und Go), "anthropic" und "openai" dienen dem API-Key- bzw.
+    // ChatGPT-Login. Alles andere (Google, Claude Agent, Copilot,
+    // Web-Suchdienste) verschwindet aus /connect.
+    { "action": "integration.connect", "resource": "*", "effect": "deny" },
+    { "action": "integration.connect", "resource": "opencode", "effect": "allow" },
+    { "action": "integration.connect", "resource": "anthropic", "effect": "allow" },
+    { "action": "integration.connect", "resource": "openai", "effect": "allow" },
+
+    // --- Gesperrte Werkzeuge. --------------------------------------
+    // WebFetch und WebSearch: Das Einsatzprofil sieht keine Web-Werkzeuge
+    // vor (Leitfaden Architektur 3). Jeder Abruf wäre zudem ein Ausgang,
+    // der nicht über die Allowlist geregt ist.
+    { "action": "tool.use", "resource": "webfetch:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "websearch:*", "effect": "deny" },
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+
+    // Privilegienaustritt und nicht umkehrbare Aktionen, gleichwertig zur
+    // Deny-Liste von Claude Code. Das Muster "shell:sudo *" deckt auch den
+    // Aufruf ohne Argumente ab.
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh pr merge *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh auth *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh secret *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh release *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh repo delete *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:npm publish *", "effect": "deny" },
+
+    // --- Schutz sensibler Dateien, wie bei Claude Code. -------------
+    // Mustern liegt dasselbe Wildcard-Verhalten zugrunde: "*" meint auch
+    // den Schrägstrich, "read:*/.ssh/*" also jeden .ssh-Ordner, auch
+    // ausserhalb des Workspace.
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.local", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*.local", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.development", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.dev", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.production", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.prod", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.staging", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.test", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.secret", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.secrets", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.aws/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.gnupg/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.kube/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.config/gh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:/mnt/*", "effect": "deny" },
+
+    // Kein Zugriff ausserhalb des Workspace: Im Container ist nur
+    // /workspace eingebunden; dort draussen liegen keine legitimen Daten.
+    { "action": "tool.use", "resource": "external_directory:*", "effect": "deny" },
+
+    // --- Keine Nutzer-MCP-Server, keine Plugins. -------------------
+    // Jeder in Nutzer- oder Projektkonfiguration definierte MCP-Server ist
+    // entfernt; Plugins (ausführbarer Code im Agent) werden nicht geladen.
+    { "action": "mcp.use", "resource": "*", "effect": "deny" },
+    { "action": "plugin.use", "resource": "*", "effect": "deny" },
+
+    // --- Kein Vollautomatik, keine Fernsteuerung. ------------------
+    // Der Auto-approve-Schalter der TUI und "--auto" bleiben aus: Nicht
+    // umkehrbare Wirkungen brauchen eine Entscheidung der Nutzenden.
+    // Die Fernsteuerung (opencode pair --remote) würde den Container über
+    // eine Opentunnel-Adresse ins Internet stellen; die Egress-Kontrolle
+    // blockiert sie ohnehin, die Regel hält sie zudem im Agent selbst an.
+    { "action": "experimental.tool.auto", "resource": "*", "effect": "deny" },
+    { "action": "experimental.server.pair", "resource": "*", "effect": "deny" }
+  ],
+
+  // Nachfrage-Praxis (siehe Vorrede): Alles nicht Erlaubte fragt nach,
+  // Routine-Kommandos laufen ohne Nachfrage. Diese Liste entspricht der
+  // managed-settings.json von Claude Code.
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    { "action": "shell", "resource": "git switch *", "effect": "allow" },
+    { "action": "shell", "resource": "git restore *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch *", "effect": "allow" },
+    { "action": "shell", "resource": "git stash *", "effect": "allow" },
+    { "action": "shell", "resource": "npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "pytest *", "effect": "allow" },
+    { "action": "shell", "resource": "npm install *", "effect": "ask" },
+    { "action": "shell", "resource": "pip install *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git rebase *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force *", "effect": "ask" },
+    { "action": "shell", "resource": "git push -f *", "effect": "ask" },
+    { "action": "shell", "resource": "git filter-branch *", "effect": "ask" }
+  ]
+}

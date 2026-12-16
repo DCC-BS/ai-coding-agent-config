@@ -1,6 +1,6 @@
 # DevContainer: Kanton BS Secure Coding Agent Environment
 
-Referenz-Template (Architektur 3 gemäss Leitfaden) für den sicheren Betrieb von **Claude Code** und **OpenAI Codex** in VS Code.
+Referenz-Template (Architektur 3 gemäss Leitfaden) für den sicheren Betrieb von **Claude Code**, **OpenAI Codex** und **OpenCode** (TUI) in VS Code.
 
 Das Template ist zum Ableiten gedacht. Jedes Team baut daraus seinen eigenen Container und ergänzt die Werkzeuge seines Projekts. Das DCC betreibt keine Images für andere Teams.
 
@@ -14,6 +14,7 @@ Das Template ist zum Ableiten gedacht. Jedes Team baut daraus seinen eigenen Con
 - **Verwaltete Konfigurationen:**
   - Claude Code: `/etc/claude-code/managed-settings.json` (root-eigen, read-only 0444)
   - OpenAI Codex: `/etc/codex/requirements.toml` (root-eigen, read-only 0444)
+  - OpenCode: `/etc/opencode/opencode.jsonc` (root-eigen, read-only 0444; Systemkonfiguration mit höchster Stufe — Policies gegen Nutzer- und Projektkonfiguration nicht aufhebbar)
 
 ## Verwendung in VS Code
 
@@ -40,7 +41,25 @@ Das Template ist zum Ableiten gedacht. Jedes Team baut daraus seinen eigenen Con
   ```
   Beim Start meldet Codex `approval: untrusted` und `sandbox: workspace-write`. Versuche, das zu übersteuern (`--dangerously-bypass-approvals-and-sandbox`, `-c default_permissions=":danger-full-access"`), werden ignoriert.
 
-### 4. Egress-Kontrolle prüfen
+### 4. OpenCode testen
+- **TUI im Terminal:**
+  ```bash
+  opencode
+  ```
+- **Login:** In der TUI `/connect` aufrufen. Nur drei Integrations erscheinen, alles andere ist aus der Liste entfernt:
+  - **OpenCode** — Login gegen die OpenCode-Konsole; darüber laufen die Provider `opencode` (Modelle des früheren Zen) und `opencode-go` (OpenCode Go). Der Browser öffnet sich im Container nicht: Die angezeigte URL auf dem Host öffnen und den Bestätigungscode zurück ins Terminal kopieren («browser on another machine»).
+  - **Anthropic** — API-Key.
+  - **OpenAI** — API-Key oder «Sign in with ChatGPT».
+- **Modellwahl:** Nach dem Login über `/models`. Vor dem Login zeigt `opencode models` nur die kostenlosen Modelle des Providers `opencode`; nach dem Login erscheinen die Modelle der verbundenen Anbieter.
+- **Wirksamkeit der verwalteten Vorgaben prüfen:**
+  ```bash
+  opencode models                                   # nur Provider aus /etc/opencode/opencode.jsonc; Google, Copilot & Co. fehlen
+  opencode auth login google                        # "Integration not found": gesperrte Integrations sind entfernt
+  opencode auth login anthropic                     # erscheint und fragt nach dem API-Key
+  ```
+  In der TUI ist der Auto-approve-Schalter wirkungslos (Policy), `sudo`-Befehle scheitern mit «Blocked by configuration policy», und ein in der Projektkonfiguration definierter MCP-Server erscheint nicht. Ein Nutzer- oder Projekt-`opencode.json` kann keine der `policies` in `/etc/opencode/opencode.jsonc` aufheben; nur die `permissions`-Vorgaben (Nachfrage-Praxis) können projektspezifische Agenten überstimmen.
+
+### 5. Egress-Kontrolle prüfen
 `init-egress.sh` prüft beim Start selbst und bricht ab, wenn eine der drei Bedingungen nicht hält. Von Hand nachvollziehen lässt sich das so:
 
 ```bash
@@ -66,6 +85,15 @@ Ein führender Punkt schliesst Subdomains ein (`.github.com` deckt `api.github.c
 Ein Name genügt, und er bleibt gültig. Das ist der Grund für den Proxy: Bei einer Firewall mit Adresslisten müsste die Adresse beim Start aufgelöst und festgeschrieben werden. Für Hosts hinter einem CDN geht das schief. `www.bs.ch` zeigt über `dualstack.t.sni.global.fastly.net` auf vier Fastly-Adressen mit einer TTL von 59 Sekunden. Beim Test funktioniert es, Stunden später nicht mehr, und der Fehler sieht aus wie ein Fehler des Agenten.
 
 Jeder zusätzliche Eintrag ist zugleich ein Weg für Prompt Injection und für Datenabfluss. Paketquellen sind Routine. Ein Host mit beliebigen Inhalten wie `www.bs.ch` gehört ins Review.
+
+## Künftige Anbindung kantonal betriebener Modelle (KDKP)
+
+Das Einsatzprofil sieht die Aufnahme der Modelle der kantonalen KI-Plattform (KDKP) vor, sobald deren Infrastruktur agentische Nutzung erlaubt. Die Anbindung nutzt dieselben zwei Stellhebel und braucht keine neue Freigabe-Architektur:
+
+1. **Egress-Allowlist:** Der künftige Endpunkt `kdkp.intranet.bs.ch` steht als auskommentierte Zeile in `allowlist.txt` und wird bei Inbetriebnahme aktiviert. Bis dahin bleibt der Ausgang geschlossen.
+2. **Verwaltete Konfiguration:** In `/etc/opencode/opencode.jsonc` kommt neben die bestehenden Allow-Regeln ein eigener Provider-Eintrag mit `baseURL: https://kdkp.intranet.bs.ch` (`package: @opencode/ai/providers/openai-compatible` oder das vom Betrieb geforderte Paket) und dessen `provider.use`-Allow-Regel. Nutzer und Projekte können daran nichts ändern.
+
+Für Claude Code und Codex gilt Entsprechendes über deren verwaltete Konfigurationen und dieselbe Allowlist-Zeile. Der Modellverkehr wandert damit vom externen Anbieter ins Intranet — derselbe Container, dieselben Regeln, ein anderes Modell.
 
 ## Eigene Toolchain ergänzen
 
@@ -132,7 +160,7 @@ Bleiben zwei Wege:
    "remoteUser": "root"
    ```
 
-   Unter rootless Docker ist Container-`root` auf dem Host der unprivilegierte Benutzer, neue Dateien gehören korrekt dem Host-Benutzer, und die Egress-Kontrolle wirkt unverändert. **Die verwaltete Agentenkonfiguration ist dann aber nicht mehr geschützt:** Container-`root` kann `/etc/claude-code/managed-settings.json` und `/etc/codex/requirements.toml` überschreiben. Diese Variante ist deshalb **kein freigabefähiges Einsatzprofil** nach dem Leitfaden, sondern nur für lokale Tests gedacht.
+   Unter rootless Docker ist Container-`root` auf dem Host der unprivilegierte Benutzer, neue Dateien gehören korrekt dem Host-Benutzer, und die Egress-Kontrolle wirkt unverändert. **Die verwaltete Agentenkonfiguration ist dann aber nicht mehr geschützt:** Container-`root` kann `/etc/claude-code/managed-settings.json`, `/etc/codex/requirements.toml` und `/etc/opencode/opencode.jsonc` überschreiben. Diese Variante ist deshalb **kein freigabefähiges Einsatzprofil** nach dem Leitfaden, sondern nur für lokale Tests gedacht.
 
 ## Transferierbarkeit auf Windows (DAP)
 - In VS Code auf dem Windows-Host sicherstellen:
